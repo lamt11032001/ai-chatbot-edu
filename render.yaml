@@ -1,0 +1,22 @@
+# Render.com deployment config
+# Tạo web service từ dashboard Render:
+# 1. New → Web Service → Connect GitHub repo
+# 2. Settings:
+#    - Build Command: cd backend && npm install
+#    - Start Command: cd backend && npm start
+#    - Plan: Free
+# 3. Environment Variables: add all từ .env
+services:
+  - type: web
+    name: ai-chatbot-edu
+    env: node
+    buildCommand: cd backend && npm install
+    startCommand: cd backend && npm start
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
+      # Các key khác (GEMINI_API_KEY, GROQ_API_KEY, SUPABASE_*) add qua Render dashboard

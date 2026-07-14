@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Chatbot EDU — Demo Widget</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: #f3f4f5; padding: 20px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { color: #1A1A1A; margin-bottom: 8px; font-size: 24px; }
+    .subtitle { color: #757c7f; margin-bottom: 24px; font-size: 14px; }
+    .info-card {
+      background: white; border-radius: 12px; padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px;
+    }
+    .info-card h2 { color: #FF6B35; font-size: 14px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+    .info-card p { color: #1A1A1A; line-height: 1.6; font-size: 14px; }
+    .info-card code { background: #f3f4f5; padding: 2px 6px; border-radius: 4px; font-family: 'Monaco', monospace; font-size: 12px; color: #FF6B35; }
+
+    /* Chat widget styling */
+    .chat-widget {
+      background: white; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      display: flex; flex-direction: column; height: 500px;
+    }
+    .chat-header {
+      background: #1A1A1A; color: white; padding: 16px 20px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .chat-header .avatar {
+      width: 36px; height: 36px; background: #FF6B35;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: white;
+    }
+    .chat-header .info h3 { font-size: 14px; font-weight: 600; }
+    .chat-header .info p { font-size: 12px; color: #9ba1a4; }
+    .chat-header .status { width: 8px; height: 8px; background: #2d7a3e; border-radius: 50%; margin-left: auto; }
+    .chat-messages {
+      flex: 1; padding: 20px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 12px;
+      background: #f8f9fa;
+    }
+    .msg { max-width: 75%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5; }
+    .msg.user { align-self: flex-end; background: #FF6B35; color: white; border-bottom-right-radius: 4px; }
+    .msg.bot { align-self: flex-start; background: white; color: #1A1A1A; border: 1px solid #e5e7eb; border-bottom-left-radius: 4px; }
+    .msg.bot .meta { font-size: 10px; color: #9ba1a4; margin-top: 4px; text-transform: uppercase; }
+    .msg.typing { color: #9ba1a4; font-style: italic; }
+    .chat-input {
+      padding: 12px; background: white; border-top: 1px solid #e5e7eb;
+      display: flex; gap: 8px;
+    }
+    .chat-input input {
+      flex: 1; padding: 10px 14px; border: 1px solid #e5e7eb; border-radius: 20px;
+      font-size: 14px; outline: none;
+    }
+    .chat-input input:focus { border-color: #FF6B35; }
+    .chat-input button {
+      padding: 10px 20px; background: #FF6B35; color: white; border: none;
+      border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 14px;
+    }
+    .chat-input button:hover { background: #e55a2b; }
+    .chat-input button:disabled { background: #c7d4da; cursor: not-allowed; }
+    .suggestions { padding: 8px 12px; background: white; border-top: 1px solid #f3f4f5; display: flex; gap: 6px; flex-wrap: wrap; }
+    .suggestions button {
+      padding: 4px 10px; background: #f3f4f5; border: 1px solid #e5e7eb;
+      border-radius: 12px; font-size: 12px; cursor: pointer; color: #436474;
+    }
+    .suggestions button:hover { background: #FFE8DE; border-color: #FF6B35; color: #FF6B35; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI Chatbot EDU — Demo Widget</h1>
+    <p class="subtitle">Test chatbot CSKH cho trung tâm đào tạo. Backend chạy tại http://localhost:3001</p>
+
+    <div class="info-card">
+      <h2>Cách test</h2>
+      <p>
+        1. Đảm bảo backend đang chạy: <code>cd backend && npm run dev</code><br>
+        2. Đảm bảo đã điền <code>GEMINI_API_KEY</code> trong <code>backend/.env</code><br>
+        3. Gõ câu hỏi vào ô chat bên dưới → bot sẽ trả lời<br>
+        4. Thử hỏi: "Xin chào", "Cho em hỏi lịch học", "Học phí bao nhiêu?"
+      </p>
+    </div>
+
+    <div class="chat-widget">
+      <div class="chat-header">
+        <div class="avatar">E</div>
+        <div class="info">
+          <h3>Trung tâm Toán Euler</h3>
+          <p>Trợ lý ảo · Trực tuyến</p>
+        </div>
+        <div class="status"></div>
+      </div>
+      <div class="chat-messages" id="messages">
+        <div class="msg bot">
+          Em chào anh/chị! Em là trợ lý ảo của Trung tâm Toán Euler. Em có thể giúp gì cho anh/chị ạ?
+        </div>
+      </div>
+      <div class="suggestions">
+        <button onclick="sendSuggestion('Xin chào, cho em hỏi trung tâm dạy gì ạ?')">Xin chào</button>
+        <button onclick="sendSuggestion('Cho em lịch học lớp Toán 10')">Lịch học Toán 10</button>
+        <button onclick="sendSuggestion('Học phí bao nhiêu ạ?')">Học phí</button>
+        <button onclick="sendSuggestion('Em muốn đăng ký học thì làm thế nào?')">Đăng ký</button>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="msgInput" placeholder="Nhập câu hỏi..." onkeypress="if(event.key==='Enter')sendMessage()">
+        <button id="sendBtn" onclick="sendMessage()">Gửi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3001/api/chat';
+    const TENANT_ID = 'toan-euler'; // pilot tenant
+    let sessionId = null;
+
+    function addMessage(text, isUser, meta) {
+      const div = document.createElement('div');
+      div.className = `msg ${isUser ? 'user' : 'bot'}`;
+      let html = text;
+      if (meta) html += `<div class="meta">${meta.llm} · ${meta.latency_ms}ms</div>`;
+      div.innerHTML = html;
+      document.getElementById('messages').appendChild(div);
+      document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+    }
+
+    function addTyping() {
+      const div = document.createElement('div');
+      div.className = 'msg bot typing';
+      div.id = 'typing';
+      div.textContent = 'Đang gõ...';
+      document.getElementById('messages').appendChild(div);
+      document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+    }
+    function removeTyping() {
+      const t = document.getElementById('typing');
+      if (t) t.remove();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('msgInput');
+      const text = input.value.trim();
+      if (!text) return;
+      addMessage(text, true);
+      input.value = '';
+      document.getElementById('sendBtn').disabled = true;
+      addTyping();
+      try {
+        const r = await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-tenant-id': TENANT_ID,
+          },
+          body: JSON.stringify({
+            message: text,
+            session_id: sessionId,
+          }),
+        });
+        const data = await r.json();
+        removeTyping();
+        if (data.reply) {
+          addMessage(data.reply, false, data.meta);
+          sessionId = data.session_id;
+        } else {
+          addMessage('Lỗi: ' + (data.message || 'Không xác định'), false);
+        }
+      } catch (err) {
+        removeTyping();
+        addMessage('Lỗi kết nối tới server. Đảm bảo backend đang chạy tại http://localhost:3001', false);
+      }
+      document.getElementById('sendBtn').disabled = false;
+    }
+
+    function sendSuggestion(text) {
+      document.getElementById('msgInput').value = text;
+      sendMessage();
+    }
+  </script>
+</body>
+</html>

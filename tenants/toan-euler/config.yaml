@@ -1,0 +1,14 @@
+# Tenant config: Trung tâm Toán Euler (Pilot)
+brand_name: "Trung tâm Toán Euler"
+tone: "formal"
+greeting: "Em chào anh/chị, em là trợ lý của Trung tâm Toán Euler"
+escalation:
+  - trigger: "complaint"
+    action: "human"
+  - trigger: "pricing_detailed"
+    action: "lead_capture"
+intent_routing:
+  faq: "kb_search"
+  pricing: "kb_search + lead_capture"
+  schedule: "kb_search"
+  homework_help: "human"
