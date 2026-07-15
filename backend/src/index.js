@@ -28,12 +28,7 @@ const NODE_ENV = process.env.NODE_ENV || 'development';
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(compression());
 app.use(cors({
-  origin: NODE_ENV === 'production'
-    ? [
-        process.env.FRONTEND_URL,
-        process.env.ADMIN_DASHBOARD_URL,
-      ].filter(Boolean)
-    : true, // allow all in dev
+  origin: true,
   credentials: true,
 }));
 app.use(express.json({ limit: '1mb' }));
