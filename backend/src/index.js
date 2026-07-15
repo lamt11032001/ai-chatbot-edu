@@ -27,9 +27,9 @@ app.use(compression());
 app.use(cors({
   origin: NODE_ENV === 'production'
     ? [
-        process.env.FRONTEND_URL,
-        process.env.ADMIN_DASHBOARD_URL,
-      ].filter(Boolean)
+      process.env.FRONTEND_URL,
+      process.env.ADMIN_DASHBOARD_URL,
+    ].filter(Boolean)
     : true, // allow all in dev
   credentials: true,
 }));
