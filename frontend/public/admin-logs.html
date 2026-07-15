@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>MathX - Chat Logs (Kiểm duyệt bot)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: #f3f4f5; padding: 20px; }
+    .container { max-width: 1400px; margin: 0 auto; }
+
+    .header {
+      background: linear-gradient(135deg, #1A1A1A 0%, #2d2d2d 100%);
+      color: white; padding: 24px; border-radius: 16px; margin-bottom: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .header h1 { font-size: 22px; font-weight: 700; }
+    .header p { font-size: 13px; color: #9ca3af; margin-top: 4px; }
+    .header button {
+      background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
+      color: white; border: none; padding: 10px 20px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+    }
+
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center; }
+    .stat-card .num { font-size: 28px; font-weight: 800; color: #FF6B35; }
+    .stat-card .lbl { font-size: 11px; color: #6b7280; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; height: 700px; }
+
+    /* Sessions list */
+    .sessions-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+    .sessions-header { padding: 16px; border-bottom: 1px solid #e5e7eb; }
+    .sessions-header h2 { font-size: 14px; color: #1A1A1A; }
+    .sessions-list { flex: 1; overflow-y: auto; }
+    .session-item { padding: 12px 16px; border-bottom: 1px solid #f3f4f5; cursor: pointer; transition: background 0.15s; }
+    .session-item:hover { background: #fef3e8; }
+    .session-item.active { background: #fef3e8; border-left: 3px solid #FF6B35; }
+    .session-item .sid { font-size: 11px; color: #6b7280; font-family: monospace; }
+    .session-item .meta { font-size: 12px; color: #1A1A1A; margin-top: 4px; }
+    .session-item .time { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+
+    /* Conversation */
+    .conversation-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+    .conversation-header { padding: 16px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
+    .conversation-header h2 { font-size: 14px; color: #1A1A1A; }
+    .conversation-header .sid-display { font-size: 11px; color: #6b7280; font-family: monospace; }
+    .conversation-body { flex: 1; overflow-y: auto; padding: 20px; background: #f8fafc; display: flex; flex-direction: column; gap: 12px; }
+
+    .msg-bubble { max-width: 75%; padding: 10px 14px; border-radius: 16px; font-size: 13.5px; line-height: 1.5; position: relative; }
+    .msg-bubble.user { align-self: flex-end; background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%); color: white; border-bottom-right-radius: 4px; }
+    .msg-bubble.bot { align-self: flex-start; background: white; color: #1A1A1A; border: 1px solid #e5e7eb; border-bottom-left-radius: 4px; }
+    .msg-bubble .meta { font-size: 10px; color: #9ca3af; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .msg-bubble.bot .meta { color: #6b7280; }
+    .msg-bubble .flag-btn {
+      position: absolute; top: -8px; right: -8px;
+      background: white; border: 1px solid #e5e7eb; border-radius: 50%;
+      width: 22px; height: 22px; cursor: pointer; font-size: 12px;
+      display: flex; align-items: center; justify-content: center;
+      color: #6b7280;
+    }
+    .msg-bubble .flag-btn:hover { background: #fee2e2; border-color: #f87171; color: #dc2626; }
+    .msg-bubble.flagged { border: 2px solid #dc2626 !important; }
+    .msg-bubble.flagged::after {
+      content: '⚠ Flagged'; position: absolute; top: -10px; left: 10px;
+      background: #dc2626; color: white; padding: 2px 8px; border-radius: 10px;
+      font-size: 10px; font-weight: 600;
+    }
+
+    .empty-state { text-align: center; padding: 40px; color: #9ca3af; }
+    .llm-badge { display: inline-block; padding: 2px 6px; border-radius: 8px; font-size: 9px; font-weight: 600; margin-left: 4px; }
+    .llm-groq { background: #d1fae5; color: #065f46; }
+    .llm-gemini { background: #dbeafe; color: #1e40af; }
+    .llm-ollama { background: #fef3c7; color: #92400e; }
+    .llm-canned { background: #fee2e2; color: #991b1b; }
+
+    .auto-refresh { font-size: 11px; color: #9ca3af; margin-top: 8px; text-align: right; }
+    .live-dot { display: inline-block; width: 8px; height: 8px; background: #10b981; border-radius: 50%; margin-right: 4px; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+    .filter-bar {
+      background: white; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px;
+      display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    }
+    .filter-bar input, .filter-bar select {
+      padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    .filter-bar input:focus, .filter-bar select:focus { border-color: #FF6B35; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>MathX - Chat Logs (Kiểm duyệt bot)</h1>
+        <p>Xem toàn bộ tin nhắn PHHS + câu trả lời của bot · Đánh dấu tin nhắn có vấn đề</p>
+      </div>
+      <button onclick="loadSessions()">Refresh</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="num" id="statTotalMsgs">0</div><div class="lbl">Tổng tin nhắn</div></div>
+      <div class="stat-card"><div class="num" id="statSessions">0</div><div class="lbl">Số session</div></div>
+      <div class="stat-card"><div class="num" id="statToday">0</div><div class="lbl">Tin hôm nay</div></div>
+      <div class="stat-card"><div class="num" id="statFlagged">0</div><div class="lbl">Đã flag</div></div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Sessions list -->
+      <div class="sessions-card">
+        <div class="sessions-header">
+          <h2>📋 Danh sách phiên chat</h2>
+        </div>
+        <div class="sessions-list" id="sessionsList">
+          <div class="empty-state">Đang tải...</div>
+        </div>
+      </div>
+
+      <!-- Conversation -->
+      <div class="conversation-card">
+        <div class="conversation-header">
+          <h2>💬 Chi tiết conversation</h2>
+          <span class="sid-display" id="currentSid">Chọn session bên trái</span>
+        </div>
+        <div class="conversation-body" id="conversationBody">
+          <div class="empty-state">← Click 1 session để xem chi tiết conversation</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auto-refresh">
+      <span class="live-dot"></span>
+      Auto-refresh mỗi 15 giây · Cập nhật cuối: <span id="lastUpdate">-</span>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+    const TENANT_ID = 'mathx';
+    let allSessions = [];
+    let currentSessionId = null;
+
+    async function loadSessions() {
+      try {
+        const r = await fetch(`${API_BASE}/api/logs/sessions`, {
+          headers: { 'x-tenant-id': TENANT_ID }
+        });
+        const data = await r.json();
+        if (data.sessions) {
+          allSessions = data.sessions;
+          renderSessions();
+          loadStats();
+          document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('vi-VN');
+        }
+      } catch (err) {
+        document.getElementById('sessionsList').innerHTML = '<div class="empty-state">Lỗi kết nối server</div>';
+      }
+    }
+
+    async function loadStats() {
+      try {
+        const r = await fetch(`${API_BASE}/api/logs/messages?limit=500`, {
+          headers: { 'x-tenant-id': TENANT_ID }
+        });
+        const data = await r.json();
+        const msgs = data.messages || [];
+        const today = new Date().toDateString();
+        document.getElementById('statTotalMsgs').textContent = msgs.length;
+        document.getElementById('statSessions').textContent = new Set(msgs.map(m => m.session_id)).size;
+        document.getElementById('statToday').textContent = msgs.filter(m => new Date(m.created_at).toDateString() === today).length;
+        document.getElementById('statFlagged').textContent = msgs.filter(m => m.metadata && m.metadata.flagged).length;
+      } catch (err) {}
+    }
+
+    function renderSessions() {
+      if (allSessions.length === 0) {
+        document.getElementById('sessionsList').innerHTML = '<div class="empty-state">Chưa có session nào. PHHS chat với bot → session sẽ xuất hiện ở đây.</div>';
+        return;
+      }
+      let html = '';
+      for (const s of allSessions) {
+        const time = new Date(s.last_message).toLocaleString('vi-VN');
+        const isActive = s.session_id === currentSessionId ? 'active' : '';
+        const sidShort = s.session_id ? s.session_id.substring(0, 8) + '...' : 'unknown';
+        html += `
+          <div class="session-item ${isActive}" onclick="loadConversation('${s.session_id}')">
+            <div class="sid">${sidShort}</div>
+            <div class="meta">${s.user_messages} tin PHHS · ${s.bot_messages} tin bot</div>
+            <div class="time">🕒 ${time}</div>
+          </div>
+        `;
+      }
+      document.getElementById('sessionsList').innerHTML = html;
+    }
+
+    async function loadConversation(sid) {
+      currentSessionId = sid;
+      document.getElementById('currentSid').textContent = sid;
+      // Highlight active session
+      document.querySelectorAll('.session-item').forEach(el => el.classList.remove('active'));
+      renderSessions();
+
+      try {
+        const r = await fetch(`${API_BASE}/api/logs/session/${sid}`, {
+          headers: { 'x-tenant-id': TENANT_ID }
+        });
+        const data = await r.json();
+        if (data.messages && data.messages.length > 0) {
+          renderConversation(data.messages);
+        } else {
+          document.getElementById('conversationBody').innerHTML = '<div class="empty-state">Session này không có tin nhắn</div>';
+        }
+      } catch (err) {
+        document.getElementById('conversationBody').innerHTML = '<div class="empty-state">Lỗi tải conversation</div>';
+      }
+    }
+
+    function renderConversation(messages) {
+      let html = '';
+      for (const msg of messages) {
+        const isUser = msg.role === 'user';
+        const isBot = msg.role === 'assistant';
+        const time = new Date(msg.created_at).toLocaleString('vi-VN');
+        const meta = msg.metadata || {};
+        const llm = meta.llm ? `<span class="llm-badge llm-${meta.llm}">${meta.llm}</span>` : '';
+        const kbUsed = meta.kb_used ? ' · KB' : '';
+        const isFlagged = meta.flagged ? 'flagged' : '';
+        const flagBtn = isBot ? `<button class="flag-btn" onclick="flagMessage('${msg.id}')" title="Đánh dấu有问题">⚠</button>` : '';
+        const metaStr = isBot ? `<div class="meta">${time}${llm}${kbUsed}</div>` : `<div class="meta">${time}</div>`;
+        html += `
+          <div class="msg-bubble ${isUser ? 'user' : 'bot'} ${isFlagged}">
+            ${msg.content}
+            ${metaStr}
+            ${flagBtn}
+          </div>
+        `;
+      }
+      document.getElementById('conversationBody').innerHTML = html;
+      // Scroll to bottom
+      const body = document.getElementById('conversationBody');
+      body.scrollTop = body.scrollHeight;
+    }
+
+    async function flagMessage(msgId) {
+      const reason = prompt('Lý do flag tin nhắn này? (vd: Bot trả lời sai, thông tin nhạy cảm...)');
+      if (reason === null) return;
+      try {
+        await fetch(`${API_BASE}/api/logs/flag/${msgId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-tenant-id': TENANT_ID },
+          body: JSON.stringify({ flagged: true, flag_reason: reason }),
+        });
+        alert('Đã đánh dấu tin nhắn');
+        if (currentSessionId) loadConversation(currentSessionId);
+        loadStats();
+      } catch (err) {
+        alert('Lỗi: ' + err.message);
+      }
+    }
+
+    // Init
+    loadSessions();
+    setInterval(loadSessions, 15000);
+  </script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 /**
  * AI Chatbot EDU — Backend entry point
+ * Tuần 1-2: Foundation + Core chat endpoint
  */
 import 'dotenv/config';
 import express from 'express';
@@ -7,8 +8,6 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import morgan from 'morgan';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { logger } from './utils/logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { tenantContext } from './middleware/tenantContext.js';
@@ -17,71 +16,79 @@ import chatRouter from './routes/chat.js';
 import kbRouter from './routes/kb.js';
 import leadRouter from './routes/lead.js';
 import classesRouter from './routes/classes.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import logsRouter from './routes/logs.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
-app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false, crossOriginEmbedderPolicy: false }));
+// ---------- Security & parsing middleware ----------
+app.use(helmet());
 app.use(compression());
 app.use(cors({
-  origin: true,
+  origin: NODE_ENV === 'production'
+    ? [
+        process.env.FRONTEND_URL,
+        process.env.ADMIN_DASHBOARD_URL,
+      ].filter(Boolean)
+    : true, // allow all in dev
   credentials: true,
 }));
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// ---------- Logging ----------
 app.use(morgan(NODE_ENV === 'production' ? 'combined' : 'dev', {
-  stream: { write: (msg) => logger.info(msg.trim()) },
+  stream: {
+    write: (msg) => logger.info(msg.trim()),
+  },
 }));
 
-// Static files cho web widget
-app.use('/widget', express.static(path.join(__dirname, '../../frontend/public')));
-
-// Tenant context
+// ---------- Tenant context (multi-tenancy) ----------
+// Mọi request phải có header x-tenant-id (hoặc query param fallback)
 app.use(tenantContext);
 
-// Routes
+// ---------- Health check (must be before rate limit) ----------
 app.use('/health', healthRouter);
+
+// ---------- API routes ----------
 app.use('/api/chat', chatRouter);
 app.use('/api/kb', kbRouter);
 app.use('/api/lead', leadRouter);
 app.use('/api/classes', classesRouter);
+app.use('/api/logs', logsRouter);
 
-app.get('/', (req, res) => {
-  res.json({
-    name: 'AI Chatbot EDU',
-    version: '0.1.0',
-    status: 'running',
-    endpoints: {
-      health: '/health',
-      chat: 'POST /api/chat',
-      kb_upload: 'POST /api/kb/upload',
-      kb_query: 'POST /api/kb/query',
-      lead: 'POST /api/lead',
-      classes: 'POST /api/classes',
-      widget: '/widget/mathx-demo.html',
-    },
+// ---------- 404 handler ----------
+app.use((req, res) => {
+  res.status(404).json({
+    error: 'NOT_FOUND',
+    message: `Route ${req.method} ${req.path} not found`,
   });
 });
 
-app.use((req, res) => {
-  res.status(404).json({ error: 'NOT_FOUND', message: `Route ${req.method} ${req.path} not found` });
-});
-
+// ---------- Global error handler ----------
 app.use(errorHandler);
 
+// ---------- Start server ----------
 app.listen(PORT, () => {
-  logger.info(`🤖 AI Chatbot EDU running on port ${PORT} (${NODE_ENV})`);
-  logger.info(`   Health: http://localhost:${PORT}/health`);
-  logger.info(`   Chat API: POST http://localhost:${PORT}/api/chat`);
-  logger.info(`   Widget demo: http://localhost:${PORT}/widget/mathx-demo.html`);
+  logger.info(`
+╔══════════════════════════════════════════════════╗
+║  AI Chatbot EDU — Backend                        ║
+║  Port: ${PORT}                                     ║
+║  Env:  ${NODE_ENV}                              ║
+║  Tenant: ${process.env.DEFAULT_TENANT_ID || 'unset'}                            ║
+╚══════════════════════════════════════════════════╝
+  `);
 });
 
-process.on('SIGTERM', () => { logger.info('SIGTERM'); process.exit(0); });
-process.on('SIGINT', () => { logger.info('SIGINT'); process.exit(0); });
+// ---------- Graceful shutdown ----------
+process.on('SIGTERM', () => {
+  logger.info('SIGTERM received, shutting down gracefully...');
+  process.exit(0);
+});
+process.on('SIGINT', () => {
+  logger.info('SIGINT received, shutting down gracefully...');
+  process.exit(0);
+});
 
 export default app;

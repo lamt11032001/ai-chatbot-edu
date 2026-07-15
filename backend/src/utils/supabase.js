@@ -21,7 +21,6 @@ function getSupabase() {
 export async function saveMessage(tenantId, sessionId, role, content, metadata = null) {
   const sb = getSupabase();
   if (!sb) return null;
-
   const { data, error } = await sb.from('chat_messages').insert({
     tenant_id: tenantId,
     session_id: sessionId,
@@ -29,7 +28,6 @@ export async function saveMessage(tenantId, sessionId, role, content, metadata =
     content,
     metadata,
   }).select('id').single();
-
   if (error) throw new Error(`Supabase saveMessage: ${error.message}`);
   return data;
 }
@@ -38,33 +36,29 @@ export async function saveMessage(tenantId, sessionId, role, content, metadata =
 export async function storeDocument(tenantId, title, content, chunkIndex = 0) {
   const sb = getSupabase();
   if (!sb) throw new Error('Supabase not configured');
-
   const { data, error } = await sb.from('kb_documents').insert({
     tenant_id: tenantId,
     title,
     content,
     chunk_index: chunkIndex,
   }).select('id').single();
-
   if (error) throw new Error(`Supabase storeDocument: ${error.message}`);
   return data;
 }
 
-// Query KB by full-text search
+// Query KB by ilike search
 export async function queryDocuments(tenantId, query, limit = 5) {
   const sb = getSupabase();
   if (!sb) return [];
-
-  // Simple ilike search (works with Vietnamese)
+  const cleanQuery = query.replace(/[?.,!@#$%^&*()]/g, '').trim().split(/\s+/).slice(0, 3).join(' ');
   const { data, error } = await sb
     .from('kb_documents')
     .select('id, title, content, chunk_index, created_at')
     .eq('tenant_id', tenantId)
-    .or('content.ilike.%' + query + '%,title.ilike.%' + query + '%')
+    .or('content.ilike.%' + cleanQuery + '%,title.ilike.%' + cleanQuery + '%')
     .limit(limit);
-
   if (error) {
-    logger.warn({ err: error.message }, 'KB query failed, returning empty');
+    logger.warn({ err: error.message }, 'KB query failed');
     return [];
   }
   return data || [];
@@ -74,7 +68,6 @@ export async function queryDocuments(tenantId, query, limit = 5) {
 export async function getChatHistory(tenantId, sessionId, limit = 50) {
   const sb = getSupabase();
   if (!sb) return [];
-
   const { data, error } = await sb
     .from('chat_messages')
     .select('role, content, metadata, created_at')
@@ -82,8 +75,24 @@ export async function getChatHistory(tenantId, sessionId, limit = 50) {
     .eq('session_id', sessionId)
     .order('created_at', { ascending: true })
     .limit(limit);
-
   if (error) return [];
+  return data || [];
+}
+
+// Get all chat messages for admin logs (across all sessions)
+export async function getAllMessages(tenantId, limit = 200, offset = 0) {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const { data, error } = await sb
+    .from('chat_messages')
+    .select('id, session_id, role, content, metadata, created_at')
+    .eq('tenant_id', tenantId)
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1);
+  if (error) {
+    logger.warn({ err: error.message }, 'getAllMessages failed');
+    return [];
+  }
   return data || [];
 }
 
