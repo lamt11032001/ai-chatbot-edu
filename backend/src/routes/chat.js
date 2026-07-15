@@ -1,11 +1,11 @@
 /**
- * Chat endpoint with auto KB search
+ * Chat endpoint with auto KB + classes loading
  */
 import { Router } from 'express';
 import { z } from 'zod';
 import { asyncHandler, ValidationError } from '../middleware/errorHandler.js';
 import { routeLLM } from '../llm/router.js';
-import { queryDocuments } from '../utils/supabase.js';
+import getSupabase from '../utils/supabase.js';
 import { saveMessage } from '../utils/supabase.js';
 import { logger } from '../utils/logger.js';
 
@@ -22,7 +22,7 @@ router.post('/', asyncHandler(async (req, res) => {
   const parseResult = chatSchema.safeParse(req.body);
   if (!parseResult.success) {
     throw new ValidationError(
-      parseResult.error.issues.map((i) => i.path.join('.') + ': ' + i.message).join('; ')
+      parseResult.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
     );
   }
 
@@ -32,29 +32,44 @@ router.post('/', asyncHandler(async (req, res) => {
 
   logger.info({ requestId, tenantId, msg: message.substring(0, 50) }, 'Chat request');
 
-  // Save user message (best effort)
+  // Save user message
   await saveMessage(tenantId, session_id, 'user', message, null).catch(e => {
     logger.warn({ err: e.message }, 'Failed to save user message');
   });
 
-  // Load ALL KB docs for this tenant (small KB, no need to search)
+  // Load ALL KB docs + classes for this tenant
   let context = passedContext || [];
   if (context.length === 0) {
     try {
-      const sb = (await import('../utils/supabase.js')).default;
-      const supabase = sb();
+      const supabase = getSupabase();
       if (supabase) {
-        const { data } = await supabase
+        // Load KB (FAQ)
+        const { data: kbData } = await supabase
           .from('kb_documents')
           .select('title, content')
           .eq('tenant_id', tenantId);
-        if (data && data.length > 0) {
-          context = data.map(d => `[${d.title}] ${d.content}`);
-          logger.info({ requestId, kbResults: data.length }, 'Loaded all KB docs');
+        if (kbData && kbData.length > 0) {
+          context.push(...kbData.map(d => `[FAQ: ${d.title}] ${d.content}`));
+          logger.info({ requestId, kbResults: kbData.length }, 'Loaded KB docs');
+        }
+
+        // Load classes (lớp học + GV)
+        const { data: classData } = await supabase
+          .from('classes')
+          .select('*')
+          .eq('tenant_id', tenantId)
+          .eq('status', 'active');
+        if (classData && classData.length > 0) {
+          const classesStr = classData.map(c => {
+            const slot = c.is_full ? 'DA FULL' : `Con ${c.max_students - c.current_students} cho`;
+            return `[Lop: ${c.class_code}] ${c.class_name} - GV: ${c.teacher_name} - Khoi: ${c.grade || ''} - Lich: ${c.schedule_days || ''} ${c.schedule_time || ''} (${c.schedule_ca || ''}) - Hinh thuc: ${c.channel} - Si so: ${c.current_students}/${c.max_students} (${slot}) - Hoc phi: ${c.price_per_session}d/buoi${c.notes ? ' - Ghi chu: ' + c.notes : ''}`;
+          }).join(' | ');
+          context.push('[DANH SACH LOP HOC HIEN TAI] ' + classesStr);
+          logger.info({ requestId, classResults: classData.length }, 'Loaded classes');
         }
       }
     } catch (e) {
-      logger.warn({ err: e.message }, 'KB load failed');
+      logger.warn({ err: e.message }, 'Context load failed');
     }
   }
 

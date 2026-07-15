@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>MathX - Quản lý lớp học</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: #f3f4f5; padding: 20px; }
+    .container { max-width: 1400px; margin: 0 auto; }
+
+    .header {
+      background: linear-gradient(135deg, #1A1A1A 0%, #2d2d2d 100%);
+      color: white; padding: 24px; border-radius: 16px; margin-bottom: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .header h1 { font-size: 22px; font-weight: 700; }
+    .header p { font-size: 13px; color: #9ca3af; margin-top: 4px; }
+    .header button {
+      background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
+      color: white; border: none; padding: 10px 20px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+    }
+
+    .stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center; }
+    .stat-card .num { font-size: 28px; font-weight: 800; color: #FF6B35; }
+    .stat-card .lbl { font-size: 11px; color: #6b7280; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+
+    /* Form */
+    .form-card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .form-card h2 { font-size: 16px; margin-bottom: 16px; color: #1A1A1A; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; font-weight: 600; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #FF6B35; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .submit-btn {
+      width: 100%; background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
+      color: white; border: none; padding: 12px; border-radius: 8px;
+      cursor: pointer; font-weight: 600; font-size: 14px; margin-top: 8px;
+    }
+    .submit-btn:hover { opacity: 0.9; }
+    .cancel-btn {
+      width: 100%; background: #f3f4f5; color: #6b7280; border: none;
+      padding: 8px; border-radius: 8px; cursor: pointer; font-size: 13px; margin-top: 6px;
+    }
+
+    /* Table */
+    .table-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .table-header { padding: 16px 20px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
+    .table-header h2 { font-size: 16px; color: #1A1A1A; }
+    .search-input { padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; outline: none; width: 240px; }
+    .search-input:focus { border-color: #FF6B35; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: #1A1A1A; color: white; }
+    th { padding: 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    td { padding: 12px; border-top: 1px solid #f3f4f5; font-size: 13px; color: #1A1A1A; }
+    tbody tr:hover { background: #fef3e8; }
+    .status-active { background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .status-paused { background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .status-closed { background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .full-badge { background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .available-badge { background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .action-btn { padding: 4px 10px; border: 1px solid #e5e7eb; background: white; border-radius: 6px; cursor: pointer; font-size: 12px; color: #4b5563; margin-right: 4px; }
+    .action-btn:hover { background: #f8fafc; }
+    .action-btn.delete { color: #991b1b; border-color: #fee2e2; }
+    .empty-row { text-align: center; padding: 30px; color: #9ca3af; }
+
+    .auto-refresh { font-size: 11px; color: #9ca3af; margin-top: 8px; text-align: right; }
+    .live-dot { display: inline-block; width: 8px; height: 8px; background: #10b981; border-radius: 50%; margin-right: 4px; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>MathX - Quản lý lớp học</h1>
+        <p>Nhập liệu thông tin các buổi dạy của giáo viên · Bot dùng data này trả lời PHHS</p>
+      </div>
+      <button onclick="loadClasses()">Refresh</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="num" id="statTotal">0</div><div class="lbl">Tổng lớp</div></div>
+      <div class="stat-card"><div class="num" id="statActive">0</div><div class="lbl">Đang hoạt động</div></div>
+      <div class="stat-card"><div class="num" id="statFull">0</div><div class="lbl">Đã full</div></div>
+      <div class="stat-card"><div class="num" id="statAvailable">0</div><div class="lbl">Còn chỗ</div></div>
+      <div class="stat-card"><div class="num" id="statStudents">0</div><div class="lbl">Tổng HS</div></div>
+    </div>
+
+    <div class="grid-2">
+      <!-- FORM -->
+      <div class="form-card">
+        <h2 id="formTitle">➕ Thêm lớp mới</h2>
+        <form id="classForm">
+          <input type="hidden" id="editId" value="" />
+          <div class="form-row">
+            <div class="form-group">
+              <label>Mã lớp *</label>
+              <input type="text" id="class_code" placeholder="VD: M5-TH3-C1" required />
+            </div>
+            <div class="form-group">
+              <label>Khối lớp</label>
+              <select id="grade">
+                <option value="">Chọn khối</option>
+                <option value="Mầm non">Mầm non</option>
+                <option value="Lớp 1">Lớp 1</option>
+                <option value="Lớp 2">Lớp 2</option>
+                <option value="Lớp 3">Lớp 3</option>
+                <option value="Lớp 4">Lớp 4</option>
+                <option value="Lớp 5">Lớp 5</option>
+                <option value="Lớp 6">Lớp 6</option>
+                <option value="Lớp 7">Lớp 7</option>
+                <option value="Lớp 8">Lớp 8</option>
+                <option value="Lớp 9">Lớp 9</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Tên lớp *</label>
+            <input type="text" id="class_name" placeholder="VD: Toán 5 nâng cao" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Môn học</label>
+              <input type="text" id="subject" value="Toán" />
+            </div>
+            <div class="form-group">
+              <label>Tên giáo viên *</label>
+              <input type="text" id="teacher_name" placeholder="VD: Thầy Trần Hữu Hiếu" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Lịch học (các ngày trong tuần)</label>
+            <input type="text" id="schedule_days" placeholder="VD: Thứ 3, Thứ 5, Thứ 7" />
+          </div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>Khung giờ</label>
+              <input type="text" id="schedule_time" placeholder="VD: 18h00-19h30" />
+            </div>
+            <div class="form-group">
+              <label>Ca</label>
+              <select id="schedule_ca">
+                <option value="">Chọn ca</option>
+                <option value="Ca 1 tối">Ca 1 tối (18h-19h30)</option>
+                <option value="Ca 2 tối">Ca 2 tối (19h30-21h15)</option>
+                <option value="Ca 1 sáng">Ca 1 sáng (8h-9h30)</option>
+                <option value="Ca 2 sáng">Ca 2 sáng (9h45-11h15)</option>
+                <option value="Ca 1 chiều">Ca 1 chiều (14h-15h30)</option>
+                <option value="Ca 2 chiều">Ca 2 chiều (15h45-17h15)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Hình thức</label>
+              <select id="channel">
+                <option value="ClassIn">ClassIn (live)</option>
+                <option value="Video">Video có sẵn</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>HS hiện tại</label>
+              <input type="number" id="current_students" value="0" min="0" />
+            </div>
+            <div class="form-group">
+              <label>Sĩ số tối đa</label>
+              <input type="number" id="max_students" value="12" min="1" />
+            </div>
+            <div class="form-group">
+              <label>Học phí/buổi</label>
+              <input type="number" id="price_per_session" value="120000" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Trạng thái</label>
+            <select id="status">
+              <option value="active">Đang hoạt động</option>
+              <option value="paused">Tạm dừng</option>
+              <option value="closed">Đã đóng</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Ghi chú</label>
+            <textarea id="notes" rows="2" placeholder="VD: Lớp ôn thi HSG, cần HS khá trở lên"></textarea>
+          </div>
+          <button type="submit" class="submit-btn">Lưu lớp</button>
+          <button type="button" class="cancel-btn" id="cancelBtn" style="display:none;" onclick="cancelEdit()">Hủy edit</button>
+        </form>
+      </div>
+
+      <!-- TABLE -->
+      <div class="table-card">
+        <div class="table-header">
+          <h2>Danh sách lớp học</h2>
+          <input type="text" class="search-input" id="searchInput" placeholder="Tìm theo GV, lớp, mã..." oninput="renderTable()" />
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Mã lớp</th>
+              <th>Tên lớp</th>
+              <th>GV</th>
+              <th>Lịch</th>
+              <th>HS</th>
+              <th>Trạng thái</th>
+              <th>Hành động</th>
+            </tr>
+          </thead>
+          <tbody id="classesBody">
+            <tr class="empty-row"><td colspan="7">Đang tải...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="auto-refresh">
+      <span class="live-dot"></span>
+      Auto-refresh mỗi 15 giây · Cập nhật cuối: <span id="lastUpdate">-</span>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+    const TENANT_ID = 'mathx';
+    let allClasses = [];
+
+    // Form submit
+    document.getElementById('classForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const payload = {
+        class_code: document.getElementById('class_code').value,
+        class_name: document.getElementById('class_name').value,
+        subject: document.getElementById('subject').value,
+        teacher_name: document.getElementById('teacher_name').value,
+        grade: document.getElementById('grade').value,
+        schedule_days: document.getElementById('schedule_days').value,
+        schedule_time: document.getElementById('schedule_time').value,
+        schedule_ca: document.getElementById('schedule_ca').value,
+        channel: document.getElementById('channel').value,
+        current_students: parseInt(document.getElementById('current_students').value) || 0,
+        max_students: parseInt(document.getElementById('max_students').value) || 12,
+        price_per_session: parseInt(document.getElementById('price_per_session').value) || 120000,
+        status: document.getElementById('status').value,
+        notes: document.getElementById('notes').value,
+      };
+
+      try {
+        const url = editId ? `${API_BASE}/api/classes/${editId}` : `${API_BASE}/api/classes`;
+        const method = editId ? 'PUT' : 'POST';
+        const r = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json', 'x-tenant-id': TENANT_ID },
+          body: JSON.stringify(payload),
+        });
+        const data = await r.json();
+        if (r.ok) {
+          alert(editId ? 'Đã cập nhật lớp' : 'Đã thêm lớp mới');
+          document.getElementById('classForm').reset();
+          document.getElementById('editId').value = '';
+          document.getElementById('formTitle').textContent = '➕ Thêm lớp mới';
+          document.getElementById('cancelBtn').style.display = 'none';
+          loadClasses();
+        } else {
+          alert('Lỗi: ' + (data.message || 'Unknown'));
+        }
+      } catch (err) {
+        alert('Lỗi kết nối: ' + err.message);
+      }
+    });
+
+    async function loadClasses() {
+      try {
+        const r = await fetch(`${API_BASE}/api/classes/list`, {
+          headers: { 'x-tenant-id': TENANT_ID }
+        });
+        const data = await r.json();
+        if (data.classes) {
+          allClasses = data.classes;
+          updateStats();
+          renderTable();
+          document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('vi-VN');
+        }
+      } catch (err) {
+        document.getElementById('classesBody').innerHTML = '<tr class="empty-row"><td colspan="7">Lỗi kết nối server</td></tr>';
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('statTotal').textContent = allClasses.length;
+      document.getElementById('statActive').textContent = allClasses.filter(c => c.status === 'active').length;
+      document.getElementById('statFull').textContent = allClasses.filter(c => c.is_full).length;
+      document.getElementById('statAvailable').textContent = allClasses.filter(c => !c.is_full && c.status === 'active').length;
+      document.getElementById('statStudents').textContent = allClasses.reduce((sum, c) => sum + (c.current_students || 0), 0);
+    }
+
+    function renderTable() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      let filtered = allClasses.filter(c => {
+        if (!search) return true;
+        return (c.class_code || '').toLowerCase().includes(search) ||
+               (c.class_name || '').toLowerCase().includes(search) ||
+               (c.teacher_name || '').toLowerCase().includes(search) ||
+               (c.grade || '').toLowerCase().includes(search);
+      });
+
+      if (filtered.length === 0) {
+        document.getElementById('classesBody').innerHTML = '<tr class="empty-row"><td colspan="7">Chưa có lớp nào. Thêm lớp mới ở form bên trái.</td></tr>';
+        return;
+      }
+
+      let html = '';
+      filtered.forEach(c => {
+        const statusClass = 'status-' + (c.status || 'active');
+        const statusLabels = { active: 'Active', paused: 'Paused', closed: 'Closed' };
+        const slotBadge = c.is_full
+          ? `<span class="full-badge">Full (${c.current_students}/${c.max_students})</span>`
+          : `<span class="available-badge">Còn ${c.max_students - c.current_students} chỗ</span>`;
+        const schedule = [c.schedule_days, c.schedule_time].filter(Boolean).join(' · ') || '-';
+        html += `
+          <tr>
+            <td><strong>${c.class_code}</strong></td>
+            <td>${c.class_name}<br><small style="color:#6b7280;">${c.grade || ''} · ${c.subject || ''}</small></td>
+            <td>${c.teacher_name}</td>
+            <td style="font-size:12px;">${schedule}<br><small style="color:#6b7280;">${c.schedule_ca || ''}</small></td>
+            <td>${slotBadge}</td>
+            <td><span class="${statusClass}">${statusLabels[c.status] || 'Active'}</span></td>
+            <td>
+              <button class="action-btn" onclick="editClass('${c.id}')">Sửa</button>
+              <button class="action-btn delete" onclick="deleteClass('${c.id}')">Xóa</button>
+            </td>
+          </tr>
+        `;
+      });
+      document.getElementById('classesBody').innerHTML = html;
+    }
+
+    function editClass(id) {
+      const c = allClasses.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('editId').value = c.id;
+      document.getElementById('class_code').value = c.class_code || '';
+      document.getElementById('class_name').value = c.class_name || '';
+      document.getElementById('subject').value = c.subject || 'Toán';
+      document.getElementById('teacher_name').value = c.teacher_name || '';
+      document.getElementById('grade').value = c.grade || '';
+      document.getElementById('schedule_days').value = c.schedule_days || '';
+      document.getElementById('schedule_time').value = c.schedule_time || '';
+      document.getElementById('schedule_ca').value = c.schedule_ca || '';
+      document.getElementById('channel').value = c.channel || 'ClassIn';
+      document.getElementById('current_students').value = c.current_students || 0;
+      document.getElementById('max_students').value = c.max_students || 12;
+      document.getElementById('price_per_session').value = c.price_per_session || 120000;
+      document.getElementById('status').value = c.status || 'active';
+      document.getElementById('notes').value = c.notes || '';
+      document.getElementById('formTitle').textContent = '✏️ Sửa lớp: ' + c.class_code;
+      document.getElementById('cancelBtn').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+      document.getElementById('classForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('formTitle').textContent = '➕ Thêm lớp mới';
+      document.getElementById('cancelBtn').style.display = 'none';
+    }
+
+    async function deleteClass(id) {
+      if (!confirm('Xóa lớp này?')) return;
+      try {
+        const r = await fetch(`${API_BASE}/api/classes/${id}`, {
+          method: 'DELETE',
+          headers: { 'x-tenant-id': TENANT_ID },
+        });
+        if (r.ok) {
+          alert('Đã xóa lớp');
+          loadClasses();
+        } else {
+          alert('Lỗi xóa lớp');
+        }
+      } catch (err) {
+        alert('Lỗi: ' + err.message);
+      }
+    }
+
+    // Init
+    loadClasses();
+    setInterval(loadClasses, 15000);
+  </script>
+</body>
+</html>
