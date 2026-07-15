@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>MathX - Leads Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: #f3f4f5; padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1A1A1A 0%, #2d2d2d 100%);
+      color: white; padding: 24px; border-radius: 16px; margin-bottom: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .header h1 { font-size: 22px; font-weight: 700; }
+    .header p { font-size: 13px; color: #9ca3af; margin-top: 4px; }
+    .header .refresh-btn {
+      background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
+      color: white; border: none; padding: 10px 20px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+    }
+
+    /* Stats row */
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    .stat-card {
+      background: white; border-radius: 12px; padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .stat-card .num {
+      font-size: 32px; font-weight: 800; color: #FF6B35; line-height: 1;
+    }
+    .stat-card .lbl {
+      font-size: 12px; color: #6b7280; margin-top: 6px;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+
+    /* Filter */
+    .filter-bar {
+      background: white; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px;
+      display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    }
+    .filter-bar input, .filter-bar select {
+      padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    .filter-bar input:focus, .filter-bar select:focus { border-color: #FF6B35; }
+    .filter-bar label { font-size: 13px; color: #6b7280; font-weight: 600; }
+
+    /* Leads table */
+    .leads-table {
+      background: white; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: #1A1A1A; color: white; }
+    th { padding: 14px 16px; text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    td { padding: 14px 16px; border-top: 1px solid #f3f4f5; font-size: 14px; color: #1A1A1A; }
+    tbody tr:hover { background: #fef3e8; }
+
+    .status-badge {
+      display: inline-block; padding: 4px 10px; border-radius: 12px;
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+    }
+    .status-new { background: #fef3e8; color: #FF6B35; }
+    .status-contacted { background: #dbeafe; color: #1e40af; }
+    .status-enrolled { background: #d1fae5; color: #065f46; }
+    .status-lost { background: #fee2e2; color: #991b1b; }
+
+    .phone-link { color: #FF6B35; font-weight: 600; text-decoration: none; }
+    .phone-link:hover { text-decoration: underline; }
+
+    .empty-row { text-align: center; padding: 40px; color: #9ca3af; }
+
+    /* Action buttons */
+    .action-btn {
+      padding: 4px 10px; border: 1px solid #e5e7eb; background: white;
+      border-radius: 6px; cursor: pointer; font-size: 12px; color: #4b5563;
+    }
+    .action-btn:hover { background: #f8fafc; }
+    .action-btn.call { color: #FF6B35; border-color: #FF6B35; }
+
+    /* Auto refresh indicator */
+    .auto-refresh {
+      font-size: 11px; color: #9ca3af; margin-top: 8px; text-align: right;
+    }
+    .live-dot {
+      display: inline-block; width: 8px; height: 8px; background: #10b981;
+      border-radius: 50%; margin-right: 4px; animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Export button */
+    .export-btn {
+      background: #10b981; color: white; border: none; padding: 8px 14px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .export-btn:hover { background: #059669; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div>
+        <h1>MathX - Leads Dashboard</h1>
+        <p>Danh sách phụ huynh để lại SĐT qua chatbot · Cập nhật realtime</p>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+        <button class="refresh-btn" onclick="loadLeads()">Refresh</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="num" id="statTotal">0</div>
+        <div class="lbl">Total Leads</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="statToday">0</div>
+        <div class="lbl">Hôm nay</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="statNew">0</div>
+        <div class="lbl">Chưa liên hệ</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="statEnrolled">0</div>
+        <div class="lbl">Đã enrolled</div>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="filter-bar">
+      <label>Tìm:</label>
+      <input type="text" id="searchInput" placeholder="Tên, SĐT, lớp..." oninput="renderTable()" style="flex: 1; min-width: 200px;" />
+      <label>Trạng thái:</label>
+      <select id="statusFilter" onchange="renderTable()">
+        <option value="">Tất cả</option>
+        <option value="new">Mới</option>
+        <option value="contacted">Đã liên hệ</option>
+        <option value="enrolled">Đã enrolled</option>
+        <option value="lost">Lost</option>
+      </select>
+    </div>
+
+    <!-- Table -->
+    <div class="leads-table">
+      <table>
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Tên phụ huynh/HS</th>
+            <th>Số điện thoại</th>
+            <th>Lớp</th>
+            <th>Ghi chú</th>
+            <th>Trạng thái</th>
+            <th>Thời gian</th>
+            <th>Hành động</th>
+          </tr>
+        </thead>
+        <tbody id="leadsBody">
+          <tr class="empty-row"><td colspan="8">Đang tải...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="auto-refresh">
+      <span class="live-dot"></span>
+      Auto-refresh mỗi 10 giây · Cập nhật cuối: <span id="lastUpdate">-</span>
+    </div>
+  </div>
+
+  <script>
+    // Cấu hình - đổi URL này thành URL Render của bạn
+    const API_BASE = window.location.origin; // Tự detect (deploy cùng backend)
+    const TENANT_ID = 'mathx';
+    let allLeads = [];
+
+    async function loadLeads() {
+      try {
+        const r = await fetch(API_BASE + '/api/lead/list', {
+          headers: { 'x-tenant-id': TENANT_ID }
+        });
+        const data = await r.json();
+        if (data.leads) {
+          allLeads = data.leads;
+          updateStats();
+          renderTable();
+          document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('vi-VN');
+        }
+      } catch (err) {
+        document.getElementById('leadsBody').innerHTML = '<tr class="empty-row"><td colspan="8">Lỗi kết nối server</td></tr>';
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('statTotal').textContent = allLeads.length;
+      const today = new Date().toDateString();
+      document.getElementById('statToday').textContent = allLeads.filter(l => new Date(l.created_at).toDateString() === today).length;
+      document.getElementById('statNew').textContent = allLeads.filter(l => l.status === 'new').length;
+      document.getElementById('statEnrolled').textContent = allLeads.filter(l => l.status === 'enrolled').length;
+    }
+
+    function renderTable() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const status = document.getElementById('statusFilter').value;
+
+      let filtered = allLeads.filter(l => {
+        const matchSearch = !search ||
+          (l.name && l.name.toLowerCase().includes(search)) ||
+          (l.phone && l.phone.includes(search)) ||
+          (l.student_class && l.student_class.toLowerCase().includes(search));
+        const matchStatus = !status || l.status === status;
+        return matchSearch && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        document.getElementById('leadsBody').innerHTML = '<tr class="empty-row"><td colspan="8">Chưa có lead nào. Test: mở widget → gõ "đăng ký" → điền form → lead sẽ hiện ở đây.</td></tr>';
+        return;
+      }
+
+      const statusLabels = {
+        'new': 'Mới',
+        'contacted': 'Đã liên hệ',
+        'enrolled': 'Đã enrolled',
+        'lost': 'Lost'
+      };
+
+      let html = '';
+      filtered.forEach((lead, i) => {
+        const date = new Date(lead.created_at).toLocaleString('vi-VN');
+        const statusClass = 'status-' + (lead.status || 'new');
+        html += `
+          <tr>
+            <td>${i + 1}</td>
+            <td><strong>${lead.name || '-'}</strong></td>
+            <td><a href="tel:${lead.phone}" class="phone-link">📞 ${lead.phone}</a></td>
+            <td>${lead.student_class || '-'}</td>
+            <td>${lead.note || '-'}</td>
+            <td><span class="status-badge ${statusClass}">${statusLabels[lead.status || 'new']}</span></td>
+            <td style="font-size: 12px; color: #6b7280;">${date}</td>
+            <td>
+              <button class="action-btn call" onclick="callLead('${lead.phone}')">Gọi</button>
+              <button class="action-btn" onclick="updateStatus('${lead.id}', 'contacted')">Đã LH</button>
+              <button class="action-btn" onclick="updateStatus('${lead.id}', 'enrolled')">Enroll</button>
+            </td>
+          </tr>
+        `;
+      });
+      document.getElementById('leadsBody').innerHTML = html;
+    }
+
+    function callLead(phone) {
+      window.location.href = 'tel:' + phone;
+    }
+
+    async function updateStatus(leadId, status) {
+      // TODO: implement updateStatus endpoint
+      alert('Tính năng update status sẽ được thêm. Hiện chỉ xem được.');
+    }
+
+    function exportCSV() {
+      if (allLeads.length === 0) {
+        alert('Chưa có lead để export');
+        return;
+      }
+      const headers = ['STT', 'Tên', 'SĐT', 'Lớp', 'Ghi chú', 'Trạng thái', 'Thời gian'];
+      const rows = allLeads.map((l, i) => [
+        i + 1,
+        l.name || '',
+        l.phone || '',
+        l.student_class || '',
+        l.note || '',
+        l.status || 'new',
+        new Date(l.created_at).toLocaleString('vi-VN')
+      ]);
+      const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mathx-leads-${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+    }
+
+    // Auto refresh mỗi 10 giây
+    loadLeads();
+    setInterval(loadLeads, 10000);
+  </script>
+</body>
+</html>
