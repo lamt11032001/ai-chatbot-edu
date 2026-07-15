@@ -1,3 +1,6 @@
+/**
+ * Supabase client + helpers
+ */
 import { createClient } from '@supabase/supabase-js';
 import { logger } from './logger.js';
 
@@ -17,7 +20,7 @@ function getSupabase() {
 // Save a chat message
 export async function saveMessage(tenantId, sessionId, role, content, metadata = null) {
   const sb = getSupabase();
-  if (!sb) return null; // DB not configured — skip silently
+  if (!sb) return null;
 
   const { data, error } = await sb.from('chat_messages').insert({
     tenant_id: tenantId,
@@ -47,16 +50,17 @@ export async function storeDocument(tenantId, title, content, chunkIndex = 0) {
   return data;
 }
 
-// Query KB by full-text search (Tuần 4+: upgrade to pgvector)
+// Query KB by full-text search
 export async function queryDocuments(tenantId, query, limit = 5) {
   const sb = getSupabase();
   if (!sb) return [];
 
+  // Simple ilike search (works with Vietnamese)
   const { data, error } = await sb
     .from('kb_documents')
     .select('id, title, content, chunk_index, created_at')
     .eq('tenant_id', tenantId)
-    .textSearch('content', query)
+    .or('content.ilike.%' + query + '%,title.ilike.%' + query + '%')
     .limit(limit);
 
   if (error) {

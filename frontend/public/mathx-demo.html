@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>MathX - Demo Chatbot CSKH</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif; }
+    body { background: linear-gradient(135deg, #f3f4f5 0%, #e8edf2 100%); padding: 20px; min-height: 100vh; }
+    .container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+    /* Header */
+    .header { grid-column: 1 / -1; text-align: center; margin-bottom: 16px; }
+    .header h1 {
+      background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; font-size: 32px; font-weight: 800;
+      letter-spacing: -0.5px; margin-bottom: 8px;
+    }
+    .header p { color: #4b5563; font-size: 14px; }
+
+    /* Chat widget */
+    .chat-widget {
+      background: white; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      display: flex; flex-direction: column; height: 600px;
+    }
+    .chat-header {
+      background: linear-gradient(135deg, #1A1A1A 0%, #2d2d2d 100%); color: white; padding: 16px 20px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .chat-header .logo {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: white; font-size: 14px; letter-spacing: -0.5px;
+    }
+    .chat-header .info h3 { font-size: 15px; font-weight: 700; }
+    .chat-header .info p { font-size: 12px; color: #9ca3af; }
+    .chat-header .status {
+      width: 8px; height: 8px; background: #10b981; border-radius: 50%; margin-left: auto;
+      box-shadow: 0 0 8px #10b981;
+    }
+    .chat-messages {
+      flex: 1; padding: 20px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 12px;
+      background: #f8fafc;
+    }
+    .msg { max-width: 80%; padding: 10px 14px; border-radius: 16px; font-size: 13.5px; line-height: 1.5; }
+    .msg.user { align-self: flex-end; background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%); color: white; border-bottom-right-radius: 4px; }
+    .msg.bot { align-self: flex-start; background: white; color: #1A1A1A; border: 1px solid #e5e7eb; border-bottom-left-radius: 4px; }
+    .msg.bot .meta { font-size: 10px; color: #9ca3af; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .msg.typing { color: #9ca3af; font-style: italic; }
+    .msg.lead-form {
+      align-self: flex-start; background: #fef3e8; border: 2px solid #FF6B35;
+      padding: 14px; max-width: 90%;
+    }
+    .chat-input {
+      padding: 12px; background: white; border-top: 1px solid #e5e7eb;
+      display: flex; gap: 8px;
+    }
+    .chat-input input {
+      flex: 1; padding: 10px 14px; border: 1px solid #e5e7eb; border-radius: 20px;
+      font-size: 14px; outline: none; transition: border-color 0.2s;
+    }
+    .chat-input input:focus { border-color: #FF6B35; }
+    .chat-input button {
+      padding: 10px 20px; background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
+      color: white; border: none; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 14px;
+      transition: transform 0.1s;
+    }
+    .chat-input button:hover { transform: translateY(-1px); }
+    .chat-input button:disabled { background: #c7d4da; cursor: not-allowed; transform: none; }
+    .suggestions {
+      padding: 10px 12px; background: white; border-top: 1px solid #f3f4f5;
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .suggestions button {
+      padding: 5px 12px; background: #f8fafc; border: 1px solid #e5e7eb;
+      border-radius: 12px; font-size: 12px; cursor: pointer; color: #4b5563;
+      transition: all 0.15s;
+    }
+    .suggestions button:hover { background: #fef3e8; border-color: #FF6B35; color: #FF6B35; }
+
+    /* Right panel - admin demo */
+    .admin-panel {
+      background: white; border-radius: 16px; padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08); height: 600px;
+      display: flex; flex-direction: column;
+    }
+    .admin-panel h2 { font-size: 18px; margin-bottom: 4px; color: #1A1A1A; }
+    .admin-panel .sub { font-size: 13px; color: #6b7280; margin-bottom: 16px; }
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .stat-card {
+      background: #f8fafc; border-radius: 12px; padding: 14px; text-align: center;
+    }
+    .stat-card .num {
+      font-size: 24px; font-weight: 800; color: #FF6B35; line-height: 1;
+    }
+    .stat-card .lbl {
+      font-size: 11px; color: #6b7280; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .leads-list {
+      flex: 1; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px;
+      background: #fafbfc;
+    }
+    .lead-item {
+      background: white; padding: 12px; border-radius: 8px; margin-bottom: 8px;
+      border-left: 3px solid #FF6B35; font-size: 13px;
+    }
+    .lead-item .name { font-weight: 700; color: #1A1A1A; }
+    .lead-item .phone { color: #FF6B35; font-weight: 600; margin-top: 2px; }
+    .lead-item .meta { color: #6b7280; font-size: 11px; margin-top: 4px; }
+    .lead-item.empty { text-align: center; color: #9ca3af; padding: 30px; border: none; }
+
+    /* Lead form (inside chat) */
+    .lead-form-content { display: flex; flex-direction: column; gap: 8px; }
+    .lead-form-content input {
+      padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    .lead-form-content input:focus { border-color: #FF6B35; }
+    .lead-form-content button {
+      background: #FF6B35; color: white; border: none; padding: 8px 14px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .lead-form-content button:hover { background: #e55a2b; }
+
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; }
+      .chat-widget, .admin-panel { height: 500px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>MathX · Demo Chatbot CSKH</h1>
+      <p>Bot trả lời FAQ + Capture lead (SĐT phụ huynh) — sẵn sàng demo cho sếp</p>
+    </div>
+
+    <!-- Chat widget -->
+    <div class="chat-widget">
+      <div class="chat-header">
+        <div class="logo">M</div>
+        <div class="info">
+          <h3>MathX - Thích Học Toán</h3>
+          <p>Trợ lý ảo · Trực tuyến 24/7</p>
+        </div>
+        <div class="status"></div>
+      </div>
+      <div class="chat-messages" id="messages">
+        <div class="msg bot">
+          Em chào anh/chị! Em là trợ lý ảo của MathX. Em có thể giúp gì cho anh/chị ạ?
+          <div class="meta">MathX Bot · Powered by AI</div>
+        </div>
+      </div>
+      <div class="suggestions">
+        <button onclick="send('Học phí MathX bao nhiêu?')">Học phí</button>
+        <button onclick="send('Lịch học tối thế nào?')">Lịch tối</button>
+        <button onclick="send('Lịch học cuối tuần?')">Cuối tuần</button>
+        <button onclick="send('MathX dạy những lớp nào?')">Các lớp</button>
+        <button onclick="send('Sĩ số 1 lớp?')">Sĩ số</button>
+        <button onclick="send('Có nhóm Zalo không?')">Nhóm Zalo</button>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="msgInput" placeholder="Nhập câu hỏi..." onkeypress="if(event.key==='Enter')send()">
+        <button id="sendBtn" onclick="send()">Gửi</button>
+      </div>
+    </div>
+
+    <!-- Admin panel - show captured leads -->
+    <div class="admin-panel">
+      <h2>Leads Dashboard</h2>
+      <p class="sub">Danh sách PHHS để lại SĐT qua chatbot (demo cho sếp)</p>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="num" id="statTotal">0</div>
+          <div class="lbl">Total Leads</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="statToday">0</div>
+          <div class="lbl">Hôm nay</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="statMessages">0</div>
+          <div class="lbl">Tin nhắn</div>
+        </div>
+      </div>
+      <div class="leads-list" id="leadsList">
+        <div class="lead-item empty">Chưa có lead nào. Test: hỏi bot "đăng ký học" → điền form → lead sẽ hiện ở đây.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3001';
+    const TENANT_ID = 'mathx';
+    let sessionId = null;
+    let messageCount = 0;
+    let leadFormShown = false;
+
+    // Detect keywords trigger lead capture
+    const LEAD_KEYWORDS = ['đăng ký', 'tu vấn', 'lien he', 'tư vấn', 'điện thoại', 'số điện thoại', 'hotline gọi', 'gọi em', 'muốn học'];
+
+    function addMessage(text, isUser, meta, isLeadForm = false) {
+      const div = document.createElement('div');
+      div.className = `msg ${isUser ? 'user' : 'bot'}${isLeadForm ? ' lead-form' : ''}`;
+      if (isLeadForm) {
+        div.innerHTML = text; // HTML form
+      } else {
+        let html = text.replace(/\n/g, '<br>');
+        if (meta) html += `<div class="meta">${meta.llm} · ${meta.latency_ms}ms</div>`;
+        div.innerHTML = html;
+      }
+      document.getElementById('messages').appendChild(div);
+      document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+    }
+
+    function addTyping() {
+      const div = document.createElement('div');
+      div.className = 'msg bot typing';
+      div.id = 'typing';
+      div.textContent = 'Đang trả lời...';
+      document.getElementById('messages').appendChild(div);
+      document.getElementById('messages').scrollTop = 999999;
+    }
+    function removeTyping() {
+      const t = document.getElementById('typing');
+      if (t) t.remove();
+    }
+
+    function showLeadForm() {
+      if (leadFormShown) return;
+      leadFormShown = true;
+      const formHtml = `
+        <div class="lead-form-content">
+          <strong>📝 Để lại thông tin để được tư vấn miễn phí</strong>
+          <input type="text" id="leadName" placeholder="Tên phụ huynh/học sinh" />
+          <input type="tel" id="leadPhone" placeholder="Số điện thoại" />
+          <input type="text" id="leadClass" placeholder="Lớp (vd: Lớp 5)" />
+          <button onclick="submitLead()">Gửi yêu cầu tư vấn</button>
+        </div>
+      `;
+      addMessage(formHtml, false, null, true);
+    }
+
+    async function submitLead() {
+      const name = document.getElementById('leadName').value.trim();
+      const phone = document.getElementById('leadPhone').value.trim();
+      const student_class = document.getElementById('leadClass').value.trim();
+
+      if (!name || !phone) {
+        alert('Vui lòng nhập tên và số điện thoại');
+        return;
+      }
+
+      try {
+        const r = await fetch(`${API_URL}/api/lead`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-tenant-id': TENANT_ID },
+          body: JSON.stringify({ name, phone, student_class, session_id: sessionId }),
+        });
+        const data = await r.json();
+        addMessage(data.message, false);
+        // Remove form
+        const forms = document.querySelectorAll('.lead-form');
+        forms.forEach(f => f.remove());
+        leadFormShown = false;
+        // Refresh leads
+        loadLeads();
+      } catch (err) {
+        alert('Lỗi kết nối. Vui lòng thử lại.');
+      }
+    }
+
+    async function send(text) {
+      const input = document.getElementById('msgInput');
+      if (!text) text = input.value.trim();
+      if (!text) return;
+      addMessage(text, true);
+      input.value = '';
+      messageCount++;
+      updateStats();
+      document.getElementById('sendBtn').disabled = true;
+      addTyping();
+      try {
+        const r = await fetch(`${API_URL}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-tenant-id': TENANT_ID },
+          body: JSON.stringify({ message: text, session_id: sessionId }),
+        });
+        const data = await r.json();
+        removeTyping();
+        if (data.reply) {
+          addMessage(data.reply, false, data.meta);
+          sessionId = data.session_id;
+          // Trigger lead form if keywords detected
+          const lowerText = text.toLowerCase();
+          if (LEAD_KEYWORDS.some(k => lowerText.includes(k))) {
+            setTimeout(() => showLeadForm(), 500);
+          }
+        }
+      } catch (err) {
+        removeTyping();
+        addMessage('Lỗi kết nối tới server. Đảm bảo backend đang chạy tại http://localhost:3001', false);
+      }
+      document.getElementById('sendBtn').disabled = false;
+    }
+
+    async function loadLeads() {
+      try {
+        const r = await fetch(`${API_URL}/api/lead/list`, {
+          headers: { 'x-tenant-id': TENANT_ID }
+        });
+        const data = await r.json();
+        if (data.leads && data.leads.length > 0) {
+          const list = document.getElementById('leadsList');
+          list.innerHTML = '';
+          data.leads.forEach(lead => {
+            const div = document.createElement('div');
+            div.className = 'lead-item';
+            const date = new Date(lead.created_at).toLocaleString('vi-VN');
+            div.innerHTML = `
+              <div class="name">${lead.name}</div>
+              <div class="phone">📞 ${lead.phone}</div>
+              ${lead.student_class ? `<div class="meta">Lớp: ${lead.student_class}</div>` : ''}
+              <div class="meta">🕒 ${date} · ${lead.status}</div>
+            `;
+            list.appendChild(div);
+          });
+          document.getElementById('statTotal').textContent = data.count;
+          // Count today
+          const today = new Date().toDateString();
+          const todayCount = data.leads.filter(l => new Date(l.created_at).toDateString() === today).length;
+          document.getElementById('statToday').textContent = todayCount;
+        }
+      } catch (err) {
+        console.log('Load leads failed:', err);
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('statMessages').textContent = messageCount;
+    }
+
+    // Load leads on page load
+    loadLeads();
+    setInterval(loadLeads, 5000); // refresh every 5s
+  </script>
+</body>
+</html>

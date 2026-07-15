@@ -1,3 +1,9 @@
+/**
+ * Knowledge Base endpoints
+ * POST /api/kb/upload — upload text content to KB
+ * POST /api/kb/query  — search KB
+ * GET  /api/kb/list   — list all KB documents
+ */
 import { Router } from 'express';
 import { asyncHandler, ValidationError } from '../middleware/errorHandler.js';
 import { logger } from '../utils/logger.js';
@@ -5,7 +11,7 @@ import { storeDocument, queryDocuments } from '../utils/supabase.js';
 
 const router = Router();
 
-// POST /api/kb/upload — Upload text content to knowledge base
+// POST /api/kb/upload
 // Body: { "content": "...", "title": "..." }
 router.post('/upload', asyncHandler(async (req, res) => {
   const { content, title } = req.body;
@@ -15,7 +21,7 @@ router.post('/upload', asyncHandler(async (req, res) => {
   const tenantId = req.tenant.id;
   logger.info({ tenantId, title, length: content.length }, 'KB upload');
 
-  // Split content into chunks (simple — 1000 chars per chunk)
+  // Split content into chunks (1000 chars per chunk)
   const chunks = [];
   const chunkSize = 1000;
   for (let i = 0; i < content.length; i += chunkSize) {
@@ -38,7 +44,7 @@ router.post('/upload', asyncHandler(async (req, res) => {
   });
 }));
 
-// POST /api/kb/query — Search KB
+// POST /api/kb/query
 // Body: { "query": "lịch học toán 10", "limit": 5 }
 router.post('/query', asyncHandler(async (req, res) => {
   const { query, limit = 5 } = req.body;
@@ -54,10 +60,9 @@ router.post('/query', asyncHandler(async (req, res) => {
   });
 }));
 
-// GET /api/kb/list — List all documents in KB
+// GET /api/kb/list
 router.get('/list', asyncHandler(async (req, res) => {
   const tenantId = req.tenant.id;
-  // TODO: implement list
   res.json({ status: 'ok', tenant_id: tenantId, message: 'List endpoint - coming soon' });
 }));
 
